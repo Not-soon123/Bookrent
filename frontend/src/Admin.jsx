@@ -94,10 +94,6 @@ export default function Admin({ toast }) {
   };
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <div className="mb-4 rounded bg-amber-50 px-4 py-2 text-xs text-amber-800">
-        Demo mode: no login yet. Do not deploy publicly before adding
-        authentication.
-      </div>
       {err && <ErrorBox msg={err} />}
       {stats && (
         <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-6">
@@ -109,8 +105,8 @@ export default function Admin({ toast }) {
             ["Active rentals", stats.active],
             ["Revenue", etb(stats.revenue)],
           ].map(([a, b]) => (
-            <div key={a} className="rounded bg-white p-4 border">
-              <p className="text-xs text-slate-500">{a}</p>
+            <div key={a} className="rounded-xl bg-white p-4 border shadow-card">
+              <p className="text-xs text-slate-600">{a}</p>
               <p className="text-xl font-bold text-navy">{b}</p>
             </div>
           ))}
@@ -131,9 +127,9 @@ export default function Admin({ toast }) {
         bk.length === 0 ? (
           <Empty text="No reservations yet." />
         ) : (
-          <div className="overflow-x-auto rounded bg-white border">
+          <div className="overflow-x-auto rounded-xl bg-white border shadow-card">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-slate-500">
+              <thead className="text-xs text-slate-600">
                 <tr>
                   {[
                     "Ref",
@@ -158,7 +154,7 @@ export default function Admin({ toast }) {
                     <td className="p-3">
                       {k.customer_name}
                       <br />
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-slate-600">
                         {k.phone_number}
                       </span>
                     </td>
@@ -207,13 +203,13 @@ export default function Admin({ toast }) {
           {form && (
             <form
               onSubmit={save}
-              className="mb-4 grid gap-3 rounded bg-white p-4 border sm:grid-cols-2"
+              className="mb-4 grid gap-3 rounded-xl bg-white p-4 border sm:grid-cols-2"
             >
               {[
                 ["title", "Title"],
                 ["author", "Author"],
-                ["subject", "Subject"],
-                ["course_code", "Course code"],
+                ["subject", "Category / genre (e.g. Amharic Fiction)"],
+                ["course_code", "Language or series (optional)"],
                 ["description", "Description"],
               ].map(([k, l]) => (
                 <input
@@ -270,7 +266,7 @@ export default function Admin({ toast }) {
                     )}
                   </div>
                   {uploadingCover && (
-                    <p className="text-xs text-slate-500">Uploading photo...</p>
+                    <p className="text-xs text-slate-600">Uploading photo...</p>
                   )}
                   <input
                     ref={fileInput}
@@ -329,7 +325,7 @@ export default function Admin({ toast }) {
               </div>
             </form>
           )}
-          <div className="overflow-x-auto rounded bg-white border">
+          <div className="overflow-x-auto rounded-xl bg-white border shadow-card">
             <table className="w-full text-left text-sm">
               <tbody>
                 {books.map((b) => (

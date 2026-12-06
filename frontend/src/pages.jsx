@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { Search, LayoutGrid, List, Check, ArrowRight } from "lucide-react";
-import { api, etb, todayStr, addDays, daysBetween } from "./api";
-import { Cover, Badge, Condition, Skeleton, Empty, ErrorBox } from "./ui";
+import { api, BRAND, etb, todayStr, addDays, daysBetween } from "./api";
+import { Cover, Badge, Condition, Skeleton, Empty, ErrorBox, HUES } from "./ui";
+import { useAuth } from "./auth";
 
 function useFetch(path) {
   const [s, set] = useState({ loading: true });
@@ -18,29 +19,60 @@ function useFetch(path) {
   return s;
 }
 
-export const BookCard = ({ b, list }) => (
+export const BookCard = ({ b, list, className = "" }) => (
   <a
     href={`#/books/${b.id}`}
-    className={`group overflow-hidden rounded bg-white  border transition hover:-translate-y-1 hover: ${list ? "flex" : ""}`}
+    className={`group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-pop ${list ? "flex" : ""} ${className}`}
   >
-    <Cover book={b} className={list ? "h-40 w-28 shrink-0" : "h-44 w-full"} />
-    <div className="space-y-1.5 p-4">
+    <div className={`overflow-hidden ${list ? "w-28 shrink-0" : ""}`}>
+      <Cover
+        book={b}
+        className={`${list ? "h-full min-h-[10rem] w-full" : "h-48 w-full"} transition duration-300 group-hover:scale-[1.03]`}
+      />
+    </div>
+    <div className="flex-1 space-y-2 p-5">
       <Badge book={b} />
-      <h3 className="font-semibold text-navy">{b.title}</h3>
-      <p className="text-xs text-slate-500">
-        {b.author} · {b.course_code || b.subject}
+      <h3 className="text-lg font-semibold leading-snug text-ink">{b.title}</h3>
+      <p className="text-sm text-slate-600">
+        {b.author} · {b.subject}
+        {b.course_code && ` · ${b.course_code}`}
       </p>
       <div className="flex items-center justify-between pt-1">
-        <b>
+        <b className="text-lg text-navy">
           {etb(b.daily_price)}
-          <span className="text-xs font-normal text-slate-500"> /day</span>
+          <span className="text-sm font-normal text-slate-600"> /day</span>
         </b>
-        <span className="text-xs font-semibold text-navy group-hover:underline">
-          View Details
-        </span>
+        <span className="text-sm font-semibold text-navy group-hover:underline">View details</span>
       </div>
     </div>
   </a>
+);
+
+const Shelf = ({ books }) => (
+  <div
+    className="shelf-scroll flex w-full min-w-0 snap-x snap-mandatory items-end gap-2 overflow-x-auto overscroll-x-contain border-b-[6px] border-gold px-1 pb-1 md:justify-center md:overflow-visible"
+    role="region"
+    aria-label="Book shelf; scroll horizontally to browse"
+    tabIndex={0}
+  >
+    {books.slice(0, 6).map((b, i) => {
+      const h = 150 + ((i * 37) % 80);
+      return (
+        <a
+          key={b.id}
+          href={`#/books/${b.id}`}
+          aria-label={b.title}
+          title={b.title}
+          className="shelf-book flex w-12 shrink-0 snap-start justify-center rounded-t-md px-1 py-4 text-xs font-semibold text-white shadow-card transition duration-200 hover:-translate-y-2"
+          style={{ "--shelf-book-height": `${h}px`, background: `hsl(${HUES[b.id % 6]} 45% 28%)`, writingMode: "vertical-rl" }}
+        >
+          <span className="overflow-hidden text-ellipsis whitespace-nowrap" style={{ maxHeight: "calc(100% - 32px)" }}>
+            {b.title}
+          </span>
+        </a>
+      );
+    })}
+  </div>
 );
 
 export function Home() {
@@ -48,34 +80,48 @@ export function Home() {
   const [q, setQ] = useState("");
   return (
     <div>
-      <section className="border-b bg-white">
-        <div className="mx-auto max-w-4xl px-4 py-14">
-          <h1 className="text-3xl font-bold text-navy md:text-4xl">
-            Your Next Study Book Is Just a Reservation Away.
-          </h1>
-          <p className="mt-3 max-w-xl text-slate-600">
-            Rent university textbooks by the day. Choose your dates, reserve,
-            pick up, and return.
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              location.hash = `#/books?q=${encodeURIComponent(q)}`;
-            }}
-            className="mt-6 flex max-w-xl gap-2"
-          >
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Title, author, course or department"
-              className="input"
-            />
-            <button className="btn whitespace-nowrap">Explore Books</button>
-          </form>
+      <section className="relative isolate overflow-hidden border-b border-slate-200">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-0 bg-cover bg-center"
+          style={{
+            backgroundImage:
+              "linear-gradient(90deg, rgba(247,245,239,.98) 0%, rgba(247,245,239,.94) 44%, rgba(23,59,104,.58) 100%), linear-gradient(rgba(23,59,104,.18), rgba(23,59,104,.18)), url('/bookshelf-background.svg')",
+          }}
+        />
+        <div className="relative z-10 mx-auto grid max-w-6xl items-end gap-10 px-4 pt-12 md:grid-cols-[1.15fr_1fr] md:pt-16">
+          <div className="pb-12 md:pb-16">
+            <h1 className="text-4xl font-bold text-navy md:text-5xl">
+              Your next favorite read is ready to rent.
+            </h1>
+            <p className="mt-4 max-w-lg text-lg text-slate-600">
+              I rent books from my collection, including Amharic and English fiction, psychology, and more. Choose your dates, reserve a book, and arrange pickup.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                location.hash = `#/books?q=${encodeURIComponent(q)}`;
+              }}
+              className="mt-7 flex max-w-lg gap-2"
+            >
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search by title, author, category, or language"
+                aria-label="Search books"
+                className="input"
+              />
+              <button className="btn whitespace-nowrap px-6">Search</button>
+            </form>
+          </div>
+          {data && <Shelf books={data} />}
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-4 py-14">
-        <h2 className="mb-6 text-2xl font-bold text-navy">Available Books</h2>
+        <div className="mb-6 flex items-end justify-between">
+          <h2 className="text-3xl font-bold text-navy">Available books</h2>
+          <a href="#/books" className="text-sm font-semibold text-navy hover:underline">View all</a>
+        </div>
         {loading ? (
           <Skeleton n={3} />
         ) : error ? (
@@ -83,9 +129,17 @@ export function Home() {
         ) : data.length === 0 ? (
           <Empty text="No books yet." />
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            className="shelf-scroll flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain pb-3 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3"
+            role="region"
+            aria-label="Available books; swipe horizontally to browse"
+          >
             {data.slice(0, 6).map((b) => (
-              <BookCard key={b.id} b={b} />
+              <BookCard
+                key={b.id}
+                b={b}
+                className="w-[min(84vw,20rem)] shrink-0 snap-start sm:w-auto sm:shrink"
+              />
             ))}
           </div>
         )}
@@ -104,11 +158,11 @@ export const How = () => (
         {[
           "Browse available books",
           "Select your rental dates",
-          "Reserve your textbook",
-          "Pick up and start studying",
+          "Reserve the books you want",
+          "Arrange pickup and enjoy reading",
         ].map((t, i) => (
-          <div key={t} className="rounded bg-stone-50 p-5">
-            <span className="mb-3 flex h-8 w-8 items-center justify-center rounded bg-navy text-sm font-bold text-white">
+          <div key={t} className="rounded-xl border border-gold/20 bg-white/90 p-5 shadow-card">
+            <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-gold text-sm font-bold text-navy">
               {i + 1}
             </span>
             <p className="font-medium">{t}</p>
@@ -119,15 +173,15 @@ export const How = () => (
   </section>
 );
 export const Contact = () => (
-  <footer className="bg-navy py-10 text-sm text-blue-100">
+  <footer className="bg-navy py-10 text-sm text-white/80">
     <div className="mx-auto max-w-6xl px-4">
       <h3 className="mb-2 font-semibold text-white">Contact</h3>
       <p>
-        Reach us on WhatsApp or pick up books on campus. Update this section
-        with your real phone, email and pickup point.
+        Message me on WhatsApp to ask about a book, arrange pickup, or get help
+        with a rental.
       </p>
       <p className="mt-6 text-xs opacity-60">
-        © CampusShelf – textbook rentals, not sales.
+        © {BRAND} · Book rentals, not sales.
       </p>
     </div>
   </footer>
@@ -172,7 +226,7 @@ export function Catalog() {
       <div className="mb-6 flex flex-wrap gap-3">
         <input
           className="input max-w-xs"
-          placeholder="Search title, author, course…"
+          placeholder="Search title, author, category, or language…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -181,7 +235,7 @@ export function Catalog() {
           value={subj}
           onChange={(e) => setSubj(e.target.value)}
         >
-          <option value="">All subjects</option>
+          <option value="">All categories</option>
           {subjects.map((s) => (
             <option key={s}>{s}</option>
           ))}
@@ -221,12 +275,23 @@ export function Catalog() {
       ) : (
         <div
           className={
-            list ? "space-y-3" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            list
+              ? "space-y-3"
+              : "shelf-scroll flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain pb-3 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3"
           }
+          role={!list ? "region" : undefined}
+          aria-label={!list ? "Book catalog; swipe horizontally to browse" : undefined}
         >
-          {rows.map((b) => (
-            <BookCard key={b.id} b={b} list={list} />
-          ))}
+            {rows.map((b) => (
+              <BookCard
+                key={b.id}
+                b={b}
+                list={list}
+                className={
+                  list ? "" : "w-[min(84vw,20rem)] shrink-0 snap-start sm:w-auto sm:shrink"
+                }
+              />
+            ))}
         </div>
       )}
     </div>
@@ -244,8 +309,13 @@ export function Detail({ id, toast, onBooked }) {
   } = useFetch(
     `/books/${id}?start=${valid ? start : todayStr()}&end=${valid ? end : addDays(todayStr(), 1)}`,
   );
+  const { user } = useAuth();
   const [f, setF] = useState({ name: "", phone: "", email: "" }),
     [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (user)
+      setF((p) => ({ name: p.name || user.name, phone: p.phone || user.phone || "", email: p.email || user.email }));
+  }, [user]);
   if (loading && !b)
     return (
       <div className="mx-auto max-w-5xl p-10">
@@ -270,6 +340,10 @@ export function Detail({ id, toast, onBooked }) {
           : "";
   const submit = async (e) => {
     e.preventDefault();
+    if (!user) {
+      location.hash = "#/login?next=" + encodeURIComponent(location.hash);
+      return;
+    }
     setBusy(true);
     try {
       onBooked(
@@ -294,13 +368,13 @@ export function Detail({ id, toast, onBooked }) {
   };
   return (
     <div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 md:grid-cols-[260px_1fr]">
-      <Cover book={b} className="h-80 w-full rounded " />
+      <Cover book={b} className="h-80 w-full rounded-2xl shadow-pop" />
       <div>
         <Badge book={b} />
         <h1 className="mt-2 text-3xl font-bold text-navy">{b.title}</h1>
-        <p className="text-slate-500">{b.author}</p>
+        <p className="text-slate-600">{b.author}</p>
         <p className="mt-3 text-sm">{b.description}</p>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-slate-600">
           {b.subject}
           {b.course_code && ` · ${b.course_code}`}
         </p>
@@ -309,7 +383,7 @@ export function Detail({ id, toast, onBooked }) {
         </div>
         <form
           onSubmit={submit}
-          className="mt-6 space-y-3 rounded bg-white p-5 border"
+          className="mt-6 space-y-3 rounded-xl bg-white p-5 border shadow-card"
         >
           <p className="font-semibold">{etb(b.daily_price)} per day</p>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -353,6 +427,13 @@ export function Detail({ id, toast, onBooked }) {
             <b className="text-lg text-navy">{etb(n * b.daily_price)}</b>
           </div>
           {err && <p className="text-sm text-red-600">{err}</p>}
+          {!user && (
+            <p className="rounded-lg bg-sky-soft px-4 py-3 text-sm text-navy">
+              You need an account to reserve a book.{" "}
+              <a className="font-semibold underline" href={"#/login?next=" + encodeURIComponent(location.hash)}>Sign in</a>{" "}or{" "}
+              <a className="font-semibold underline" href={"#/register?next=" + encodeURIComponent(location.hash)}>create one</a>.
+            </p>
+          )}
           <input
             className="input"
             required
@@ -377,9 +458,9 @@ export function Detail({ id, toast, onBooked }) {
             />
           </div>
           <button className="btn w-full" disabled={!can || busy}>
-            {busy ? "Reserving…" : "Reserve This Book"}
+            {busy ? "Reserving…" : user ? "Reserve this book" : "Sign in to reserve"}
           </button>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Your reservation stays pending until the owner approves it. No
             payment online.
           </p>
@@ -398,10 +479,10 @@ export const Success = ({ k, book }) =>
         <Check />
       </span>
       <h1 className="text-2xl font-bold text-navy">Reservation received</h1>
-      <p className="mt-1 text-slate-500">
+      <p className="mt-1 text-slate-600">
         Status: <b className="text-orange-500">Pending approval</b>
       </p>
-      <div className="my-6 rounded bg-white p-5 text-left text-sm border">
+      <div className="my-6 rounded-xl bg-white p-5 text-left text-sm border shadow-card">
         <p className="text-center text-2xl font-mono font-bold  text-navy">
           {k.booking_reference}
         </p>
@@ -411,12 +492,12 @@ export const Success = ({ k, book }) =>
           ["Total", etb(k.total_price)],
         ].map(([a, b]) => (
           <p key={a} className="mt-2 flex justify-between">
-            <span className="text-slate-500">{a}</span>
+            <span className="text-slate-600">{a}</span>
             <b>{b}</b>
           </p>
         ))}
       </div>
-      <p className="mb-4 text-sm text-slate-500">
+      <p className="mb-4 text-sm text-slate-600">
         Save your reference and phone number to look up this booking later.
       </p>
       <a className="btn" href="#/lookup">
@@ -470,7 +551,7 @@ export function Lookup() {
         </div>
       )}
       {r && (
-        <div className="mt-4 rounded bg-white p-5 text-sm border">
+        <div className="mt-4 rounded-xl bg-white p-5 text-sm border shadow-card">
           <b>{r.title}</b>
           <p>
             {r.start_date} → {r.end_date} · {etb(r.total_price)}

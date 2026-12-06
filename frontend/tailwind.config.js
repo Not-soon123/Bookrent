@@ -3,21 +3,26 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: { DEFAULT: "#1f3a5f", 700: "#2a4a75" },
-        sky: { soft: "#eef2f7" },
+        navy: { DEFAULT: "#173B68", 700: "#102C50" },
+        paper: "#F7F5EF",
+        ink: "#202A36",
+        gold: { DEFAULT: "#C89A42", soft: "#F4E9CF" },
+        sky: { soft: "#E8EEF5" },
       },
-      borderRadius: { xl: "4px", "2xl": "6px" },
-      boxShadow: { sm: "none", lg: "0 1px 3px rgba(0,0,0,.12)" },
+      borderRadius: { DEFAULT: "10px", xl: "14px", "2xl": "20px" },
+      boxShadow: {
+        card: "0 1px 2px rgba(16,24,40,.04), 0 6px 18px -6px rgba(16,24,40,.10)",
+        pop: "0 14px 34px -10px rgba(16,24,40,.22)",
+      },
       fontFamily: {
-        sans: [
-          '"Segoe UI"',
-          "Roboto",
-          '"Helvetica Neue"',
-          "Arial",
-          "sans-serif",
-        ],
-        serif: ["Georgia", '"Times New Roman"', "serif"],
+        sans: ["Figtree", "system-ui", '"Segoe UI"', "Roboto", "sans-serif"],
+        display: ['"Bricolage Grotesque"', "Figtree", "system-ui", "sans-serif"],
       },
+      keyframes: {
+        pageIn: { from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } },
+        toastIn: { from: { opacity: 0, transform: "translateX(12px)" }, to: { opacity: 1, transform: "none" } },
+      },
+      animation: { page: "pageIn .3s ease-out", toast: "toastIn .25s ease-out" },
     },
   },
 };

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="1600" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E6EAF0"/>
+      <stop offset=".52" stop-color="#BCC9D8"/>
+      <stop offset="1" stop-color="#8497AE"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#294E79"/>
+      <stop offset=".5" stop-color="#173B68"/>
+      <stop offset="1" stop-color="#102C50"/>
+    </linearGradient>
+    <linearGradient id="shelf" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#D2AE6B"/>
+      <stop offset=".22" stop-color="#A87932"/>
+      <stop offset="1" stop-color="#704D20"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFF1CE" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#FFF1CE" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="books" width="370" height="270" patternUnits="userSpaceOnUse">
+      <rect x="8" y="52" width="36" height="194" rx="4" fill="#173B68"/>
+      <rect x="48" y="28" width="44" height="218" rx="5" fill="#31577B"/>
+      <rect x="96" y="66" width="30" height="180" rx="4" fill="#C89A42"/>
+      <rect x="130" y="15" width="50" height="231" rx="5" fill="#243B5A"/>
+      <rect x="184" y="43" width="38" height="203" rx="4" fill="#7A552D"/>
+      <rect x="226" y="78" width="32" height="168" rx="4" fill="#DCC58E"/>
+      <rect x="262" y="24" width="46" height="222" rx="5" fill="#506B5C"/>
+      <rect x="312" y="57" width="48" height="189" rx="4" fill="#485F7D"/>
+      <path d="M18 72h16M59 49h22M102 86h18M145 39h20M195 62h16M234 94h15M275 47h20M323 76h24" stroke="#E8D4AF" stroke-opacity=".62" stroke-width="4"/>
+      <path d="M15 224h22M58 226h24M101 223h19M143 225h27M192 225h21M232 222h20M273 225h24M322 224h28" stroke="#221A16" stroke-opacity=".45" stroke-width="5"/>
+      <path d="M9 112v72M54 91v78M101 124v60M138 77v91M190 105v78M233 128v55M270 89v91M321 119v65" stroke="#F0DBB5" stroke-opacity=".22" stroke-width="3"/>
+    </pattern>
+  </defs>
+  <path fill="url(#wall)" d="M0 0h1600v900H0z"/>
+  <path fill="url(#light)" d="M0 0h790v900H0z"/>
+  <path fill="#102C50" fill-opacity=".2" d="M0 0h1600v38H0z"/>
+  <path fill="url(#wood)" d="M890 0h30v900h-30zM0 0h1600v22H0z"/>
+  <path fill="url(#books)" d="M35 48h835v257H35zM940 48h625v257H940z"/>
+  <path fill="url(#shelf)" d="M0 294h1600v38H0z"/>
+  <path fill="#102C50" fill-opacity=".24" d="M0 327h1600v17H0z"/>
+  <path fill="url(#books)" d="M35 361h835v257H35zM940 361h625v257H940z"/>
+  <path fill="url(#shelf)" d="M0 610h1600v40H0z"/>
+  <path fill="#102C50" fill-opacity=".26" d="M0 645h1600v18H0z"/>
+  <path fill="url(#books)" d="M35 683h835v257H35zM940 683h625v257H940z"/>
+  <path fill="url(#wood)" d="M0 0h34v900H0zM870 0h37v900h-37zM1564 0h36v900h-36z"/>
+  <path fill="#E4C57E" fill-opacity=".35" d="M34 38h836v10H34zM35 351h835v10H35zM35 673h835v10H35zM920 38h644v10H920zM920 351h644v10H920zM920 673h644v10H920z"/>
+  <path fill="#F4E9CF" fill-opacity=".22" d="M0 0h470v900H0z"/>
+</svg>

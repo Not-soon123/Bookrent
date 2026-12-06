@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { Navbar, Toasts, WhatsApp } from "./ui";
 import { Home, Catalog, Detail, Success, Lookup, How, Contact } from "./pages";
+import { AuthProvider } from "./auth";
+import { AuthPage, Account, RequireLogin, RequireAdmin } from "./authpages";
 import Admin from "./Admin";
 export default function App() {
   const [hash, setHash] = useState(location.hash || "#/"),
@@ -40,13 +42,28 @@ export default function App() {
   else if (path === "#/lookup") page = <Lookup />;
   else if (path === "#/how") page = <How />;
   else if (path === "#/contact") page = <Contact />;
-  else if (path === "#/admin") page = <Admin toast={toast} />;
+  else if (path === "#/login") page = <AuthPage mode="login" toast={toast} />;
+  else if (path === "#/register") page = <AuthPage mode="register" toast={toast} />;
+  else if (path === "#/account")
+    page = (
+      <RequireLogin>
+        <Account />
+      </RequireLogin>
+    );
+  else if (path === "#/admin")
+    page = (
+      <RequireAdmin>
+        <Admin toast={toast} />
+      </RequireAdmin>
+    );
   return (
-    <>
-      <Navbar />
-      <main className="min-h-[70vh]">{page}</main>
+    <AuthProvider>
+      <Navbar path={path} />
+      <main key={path} className="min-h-[70vh] animate-page">
+        {page}
+      </main>
       <WhatsApp />
       <Toasts items={toasts} />
-    </>
+    </AuthProvider>
   );
 }

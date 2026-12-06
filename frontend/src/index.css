@@ -1,16 +1,52 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-body {
-  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  line-height: 1.5;
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: Figtree, system-ui, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    background-color: #f7f5ef;
+    background-image:
+      linear-gradient(135deg, rgba(23, 59, 104, 0.025) 25%, transparent 25%),
+      linear-gradient(225deg, rgba(200, 154, 66, 0.025) 25%, transparent 25%);
+    background-size: 42px 42px;
+  }
+  h1, h2, h3 {
+    font-family: "Bricolage Grotesque", Figtree, system-ui, sans-serif;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  :focus-visible { outline: 2px solid #C89A42; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
 }
+
+.shelf-scroll {
+  scrollbar-color: rgba(23, 59, 104, 0.45) transparent;
+  scrollbar-width: thin;
+}
+
+.shelf-book {
+  height: var(--shelf-book-height);
+}
+
+@media (max-width: 767px) {
+  .shelf-book {
+    height: min(var(--shelf-book-height), 8rem);
+  }
+}
+
 .input {
-  @apply w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-navy;
+  @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base outline-none transition placeholder:text-slate-400 focus:border-navy focus:ring-4 focus:ring-navy/10;
 }
 .btn {
-  @apply inline-flex items-center justify-center rounded bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-700 disabled:opacity-50;
+  @apply inline-flex items-center justify-center rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-700 active:scale-[.98] disabled:opacity-50;
 }
 .btn2 {
-  @apply inline-flex items-center justify-center rounded border border-slate-300 bg-white px-3 py-1 text-xs hover:bg-slate-50;
+  @apply inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium transition hover:bg-slate-50 disabled:opacity-50;
 }
