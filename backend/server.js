@@ -2,6 +2,12 @@ require("dotenv").config();
 const express = require("express"),
   cors = require("cors"),
   { Pool, types } = require("pg");
+const bcrypt = require("bcryptjs"),
+  jwt = require("jsonwebtoken");
+if (!process.env.JWT_SECRET) {
+  console.error("Missing JWT_SECRET in backend/.env");
+  process.exit(1);
+}
 types.setTypeParser(1082, (v) => v);
 types.setTypeParser(1700, parseFloat); // DATE stays 'YYYY-MM-DD' (no timezone shifts)
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -22,6 +28,76 @@ class HttpError extends Error {
     this.status = s;
   }
 }
+// ---------- Authentication ----------
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role });
+const sign = (u) => jwt.sign({ sub: u.id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+const fails = new Map(); // simple in-memory brute-force guard: 10 failed logins / 15 min per ip+email
+const recent = (k) => (fails.get(k) || []).filter((t) => Date.now() - t < 15 * 60e3);
+const DUMMY = bcrypt.hashSync("not-a-real-password", 10);
+const requireAuth = wrap(async (q, s, n) => {
+  const m = /^Bearer (.+)$/.exec(q.headers.authorization || "");
+  let id;
+  try {
+    id = m && jwt.verify(m[1], process.env.JWT_SECRET).sub;
+  } catch {}
+  const u = id && (await pool.query("SELECT id,name,email,phone,role FROM users WHERE id=$1", [id])).rows[0];
+  if (!u) throw new HttpError(401, "Please sign in to continue");
+  q.user = u;
+  n();
+});
+const requireAdmin = (q, s, n) =>
+  requireAuth(q, s, (e) =>
+    e ? n(e) : q.user.role === "admin" ? n() : n(new HttpError(403, "Admin access required")),
+  );
+app.post(
+  "/api/auth/register",
+  wrap(async (q, s) => {
+    const t = (x) => (x ?? "").toString().trim();
+    const name = t(q.body.name), email = t(q.body.email).toLowerCase(), pw = (q.body.password ?? "").toString();
+    const phone = t(q.body.phone).replace(/[\s-]/g, "");
+    if (!name) throw new HttpError(400, "Name is required");
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw new HttpError(400, "Enter a valid email");
+    if (phone && !/^\+?\d{9,15}$/.test(phone)) throw new HttpError(400, "Enter a valid phone number");
+    if (pw.length < 8 || pw.length > 72) throw new HttpError(400, "Password must be 8 to 72 characters");
+    try {
+      const u = (
+        await pool.query(
+          "INSERT INTO users(name,email,phone,password_hash) VALUES($1,$2,$3,$4) RETURNING *",
+          [name, email, phone || null, await bcrypt.hash(pw, 10)],
+        )
+      ).rows[0];
+      s.status(201).json({ token: sign(u), user: publicUser(u) });
+    } catch (e) {
+      if (e.code === "23505") throw new HttpError(409, "An account with this email already exists");
+      throw e;
+    }
+  }),
+);
+app.post(
+  "/api/auth/login",
+  wrap(async (q, s) => {
+    const email = (q.body.email ?? "").toString().trim().toLowerCase(), pw = (q.body.password ?? "").toString();
+    const key = q.ip + "|" + email;
+    if (recent(key).length >= 10) throw new HttpError(429, "Too many failed attempts. Try again in a few minutes.");
+    const u = (await pool.query("SELECT * FROM users WHERE email=$1", [email])).rows[0];
+    const ok = await bcrypt.compare(pw, u ? u.password_hash : DUMMY);
+    if (!u || !ok) {
+      fails.set(key, [...recent(key), Date.now()]);
+      throw new HttpError(401, "Incorrect email or password");
+    }
+    fails.delete(key);
+    s.json({ token: sign(u), user: publicUser(u) });
+  }),
+);
+app.get("/api/auth/me", requireAuth, (q, s) => s.json({ user: publicUser(q.user) }));
+async function ensureAdmin() {
+  const e = (process.env.ADMIN_EMAIL || "").trim().toLowerCase(), p = process.env.ADMIN_PASSWORD;
+  if (!e || !p) return console.warn("ADMIN_EMAIL / ADMIN_PASSWORD not set: no admin account created");
+  const x = (await pool.query("SELECT id FROM users WHERE email=$1", [e])).rows[0];
+  if (x) await pool.query("UPDATE users SET role='admin', password_hash=$1 WHERE id=$2", [await bcrypt.hash(p, 10), x.id]);
+  else await pool.query("INSERT INTO users(name,email,password_hash,role) VALUES('Admin',$1,$2,'admin')", [e, await bcrypt.hash(p, 10)]);
+}
+
 // Only confirmed/active bookings consume inventory. Pending ones do not.
 const used = async (c, id, s, e, exclude = 0) =>
   (
@@ -119,6 +195,7 @@ const cols = [
 ];
 app.post(
   "/api/books",
+  requireAdmin,
   wrap(async (q, s) => {
     const o = bookBody(q.body);
     s.status(201).json(
@@ -133,6 +210,7 @@ app.post(
 );
 app.put(
   "/api/books/:id",
+  requireAdmin,
   wrap(async (q, s) => {
     const o = bookBody(q.body);
     const r = await pool.query(
@@ -146,6 +224,7 @@ app.put(
 );
 app.delete(
   "/api/books/:id",
+  requireAdmin,
   wrap(async (q, s) => {
     const r = await pool.query("DELETE FROM books WHERE id=$1", [q.params.id]);
     r.rowCount
@@ -156,6 +235,7 @@ app.delete(
 
 app.post(
   "/api/bookings",
+  requireAuth,
   wrap(async (q, s) => {
     const {
       book_id,
@@ -192,7 +272,7 @@ app.post(
       const n = nDays(start_date, end_date);
       return (
         await c.query(
-          `INSERT INTO bookings(booking_reference,book_id,customer_name,phone_number,email,start_date,end_date,daily_price_snapshot,total_price) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+          `INSERT INTO bookings(booking_reference,book_id,customer_name,phone_number,email,start_date,end_date,daily_price_snapshot,total_price,user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
           [
             ref,
             b.id,
@@ -203,12 +283,27 @@ app.post(
             end_date,
             b.daily_price,
             n * b.daily_price,
+            q.user.id,
           ],
         )
       ).rows[0];
     });
     s.status(201).json(row);
   }),
+);
+app.get(
+  "/api/bookings/mine",
+  requireAuth,
+  wrap(async (q, s) =>
+    s.json(
+      (
+        await pool.query(
+          `SELECT k.*,b.title,b.author FROM bookings k JOIN books b ON b.id=k.book_id WHERE k.user_id=$1 ORDER BY k.created_at DESC`,
+          [q.user.id],
+        )
+      ).rows,
+    ),
+  ),
 );
 app.get(
   "/api/bookings/lookup",
@@ -230,6 +325,7 @@ app.get(
   }),
 );
 
+app.use("/api/admin", requireAdmin); // everything under /api/admin needs an admin login
 const multer = require("multer"),
   path = require("path"),
   fs = require("fs");
@@ -259,7 +355,7 @@ app.post("/api/admin/upload", upload.single("cover"), (q, s) =>
     ? s.status(201).json({ url: "/uploads/" + q.file.filename })
     : s.status(400).json({ error: "No image received" }),
 );
-// ---- Admin (demo mode: no auth yet; mount an auth middleware on /api/admin later) ----
+// ---- Admin (protected by requireAdmin above) ----
 app.get(
   "/api/admin/bookings",
   wrap(async (q, s) =>
@@ -336,4 +432,7 @@ app.use((e, q, s, n) => {
     error: e.status ? e.message : "Server error",
   });
 });
-app.listen(process.env.PORT || 4000, () => console.log("API running"));
+app.listen(process.env.PORT || 4000, () => {
+  console.log("API running");
+  ensureAdmin().catch((e) => console.error("ensureAdmin failed (run npm run db:init first?)", e.message));
+});

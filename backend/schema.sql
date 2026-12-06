@@ -1,4 +1,15 @@
 CREATE TABLE
+  IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    phone TEXT,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+    created_at TIMESTAMPTZ DEFAULT now ()
+  );
+
+CREATE TABLE
   IF NOT EXISTS books (
     id SERIAL PRIMARY KEY,
     title TEXT NOT NULL,
@@ -38,3 +49,5 @@ CREATE TABLE
   );
 
 CREATE INDEX IF NOT EXISTS bookings_book_dates ON bookings (book_id, start_date, end_date);
+
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS user_id INT REFERENCES users (id) ON DELETE SET NULL;
