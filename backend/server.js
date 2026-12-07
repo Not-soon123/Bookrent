@@ -30,6 +30,12 @@ app.use(
   cors({ origin: process.env.CLIENT_ORIGIN || true }),
   express.json({ limit: "4mb" }),
 );
+const today = () =>
+  new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Addis_Ababa" });
+const isDate = (d) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(Date.parse(d));
+const nDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const wrap = (f) => (q, s, n) => f(q, s, n).catch(n);
 app.get(
   "/api/health",
   wrap(async (q, s) => {
@@ -37,12 +43,6 @@ app.get(
     s.json({ ok: true });
   }),
 );
-const today = () =>
-  new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Addis_Ababa" });
-const isDate = (d) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(Date.parse(d));
-const nDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
-const wrap = (f) => (q, s, n) => f(q, s, n).catch(n);
 class HttpError extends Error {
   constructor(s, m) {
     super(m);
