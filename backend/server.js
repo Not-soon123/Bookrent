@@ -427,7 +427,10 @@ app.post(
         cacheControl: "3600",
         upsert: false,
       });
-    if (error) throw new HttpError(502, "Cover upload failed");
+    if (error) {
+      console.error("Supabase cover upload failed:", error.message);
+      throw new HttpError(502, "Cover upload failed");
+    }
     const { data } = supabase.storage.from(coverBucket).getPublicUrl(filename);
     s.status(201).json({ url: data.publicUrl });
   }),
