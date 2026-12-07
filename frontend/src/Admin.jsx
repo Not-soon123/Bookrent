@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { api, etb, assetUrl, uploadCover } from "./api";
 import { ErrorBox, Empty } from "./ui";
+import { useLanguage } from "./language";
 const blank = {
   title: "",
   author: "",
@@ -32,6 +33,7 @@ const COLOR = {
 };
 
 export default function Admin({ toast }) {
+  const { t } = useLanguage();
   const [tab, setTab] = useState("bookings"),
     [stats, setStats] = useState(),
     [books, setBooks] = useState([]),
@@ -98,12 +100,12 @@ export default function Admin({ toast }) {
       {stats && (
         <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-6">
           {[
-            ["Books", stats.total_books],
-            ["Available copies", stats.available_copies],
-            ["Rented copies", stats.rented_copies],
-            ["Pending", stats.pending],
-            ["Active rentals", stats.active],
-            ["Revenue", etb(stats.revenue)],
+            [t("Books"), stats.total_books],
+            [t("Available copies"), stats.available_copies],
+            [t("Rented copies"), stats.rented_copies],
+            [t("Pending"), stats.pending],
+            [t("Active rentals"), stats.active],
+            [t("Revenue"), etb(stats.revenue)],
           ].map(([a, b]) => (
             <div key={a} className="rounded-xl bg-white p-4 border shadow-card">
               <p className="text-xs text-slate-600">{a}</p>
@@ -113,31 +115,31 @@ export default function Admin({ toast }) {
         </div>
       )}
       <div className="mb-4 flex gap-2">
-        {["bookings", "books"].map((t) => (
+        {["bookings", "books"].map((tabName) => (
           <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`rounded px-4 py-1.5 text-sm font-semibold capitalize ${tab === t ? "bg-navy text-white" : "bg-white"}`}
+            key={tabName}
+            onClick={() => setTab(tabName)}
+            className={`rounded px-4 py-1.5 text-sm font-semibold capitalize ${tab === tabName ? "bg-navy text-white" : "bg-white"}`}
           >
-            {t}
+            {t(tabName)}
           </button>
         ))}
       </div>
       {tab === "bookings" ? (
         bk.length === 0 ? (
-          <Empty text="No reservations yet." />
+          <Empty text={t("No reservations yet.")} />
         ) : (
           <div className="overflow-x-auto rounded-xl bg-white border shadow-card">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-slate-600">
                 <tr>
                   {[
-                    "Ref",
-                    "Book",
-                    "Customer",
-                    "Dates",
-                    "Total",
-                    "Status",
+                    t("Ref"),
+                    t("Book"),
+                    t("Customer"),
+                    t("Dates"),
+                    t("Total"),
+                    t("Status:"),
                     "",
                   ].map((h) => (
                     <th key={h} className="p-3">
@@ -166,7 +168,7 @@ export default function Admin({ toast }) {
                       <span
                         className={`rounded px-2 py-0.5 text-xs font-semibold capitalize ${COLOR[k.status]}`}
                       >
-                        {k.status}
+                        {t(k.status)}
                       </span>
                     </td>
                     <td className="flex gap-1 p-3">
@@ -181,7 +183,7 @@ export default function Admin({ toast }) {
                                   method: "PATCH",
                                   body: { status: s },
                                 }),
-                              `Booking ${s}`,
+                              `${t("Booking")} ${t(s)}`,
                             )
                           }
                         >
@@ -198,7 +200,7 @@ export default function Admin({ toast }) {
       ) : (
         <div>
           <button className="btn mb-3" onClick={() => setForm(blank)}>
-            Add book
+            {t("Add book")}
           </button>
           {form && (
             <form
@@ -206,11 +208,11 @@ export default function Admin({ toast }) {
               className="mb-4 grid gap-3 rounded-xl bg-white p-4 border sm:grid-cols-2"
             >
               {[
-                ["title", "Title"],
-                ["author", "Author"],
-                ["subject", "Category / genre (e.g. Amharic Fiction)"],
-                ["course_code", "Language or series (optional)"],
-                ["description", "Description"],
+                ["title", t("Title")],
+                ["author", t("Author")],
+                ["subject", t("Category / genre (e.g. Amharic Fiction)")],
+                ["course_code", t("Language or series (optional)")],
+                ["description", t("Description")],
               ].map(([k, l]) => (
                 <input
                   key={k}
@@ -230,12 +232,12 @@ export default function Admin({ toast }) {
                   />
                 ) : (
                   <div className="flex h-24 w-16 items-center justify-center border text-[10px] text-slate-400">
-                    No cover
+                    {t("No cover")}
                   </div>
                 )}
                 <div className="space-y-2">
                   <p className="text-sm text-slate-600">
-                    Book cover (JPG, PNG or WebP, max 3 MB)
+                    {t("Book cover (JPG, PNG or WebP, max 3 MB)")}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -244,7 +246,7 @@ export default function Admin({ toast }) {
                       disabled={uploadingCover}
                       onClick={() => fileInput.current?.click()}
                     >
-                      Choose photo
+                      {t("Choose photo")}
                     </button>
                     <button
                       type="button"
@@ -252,7 +254,7 @@ export default function Admin({ toast }) {
                       disabled={uploadingCover}
                       onClick={() => cameraInput.current?.click()}
                     >
-                      Take photo
+                      {t("Take photo")}
                     </button>
                     {form.cover_image && (
                       <button
@@ -261,12 +263,12 @@ export default function Admin({ toast }) {
                         disabled={uploadingCover}
                         onClick={() => setForm({ ...form, cover_image: "" })}
                       >
-                        Remove photo
+                        {t("Remove photo")}
                       </button>
                     )}
                   </div>
                   {uploadingCover && (
-                    <p className="text-xs text-slate-600">Uploading photo...</p>
+                    <p className="text-xs text-slate-600">{t("Uploading photo...")}</p>
                   )}
                   <input
                     ref={fileInput}
@@ -289,7 +291,7 @@ export default function Admin({ toast }) {
                 className="input"
                 type="number"
                 min="0"
-                placeholder="Copies"
+                placeholder={t("Copies")}
                 value={form.total_copies}
                 onChange={set("total_copies")}
               />
@@ -298,7 +300,7 @@ export default function Admin({ toast }) {
                 type="number"
                 min="0"
                 step="0.5"
-                placeholder="Daily price (ETB)"
+                placeholder={t("Daily price (ETB)")}
                 value={form.daily_price}
                 onChange={set("daily_price")}
               />
@@ -308,19 +310,19 @@ export default function Admin({ toast }) {
                 onChange={set("condition")}
               >
                 {["New", "Good", "Fair", "Worn"].map((c) => (
-                  <option key={c}>{c}</option>
+                  <option key={c} value={c}>{t(c)}</option>
                 ))}
               </select>
               <div className="flex gap-2">
                 <button className="btn" disabled={uploadingCover}>
-                  Save
+                  {t("Save")}
                 </button>
                 <button
                   type="button"
                   className="btn2"
                   onClick={() => setForm(null)}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
               </div>
             </form>
@@ -331,26 +333,26 @@ export default function Admin({ toast }) {
                 {books.map((b) => (
                   <tr key={b.id} className="border-t first:border-0">
                     <td className="p-3 font-medium">{b.title}</td>
-                    <td className="p-3">{etb(b.daily_price)}/day</td>
+                    <td className="p-3">{etb(b.daily_price)}/{t("day")}</td>
                     <td className="p-3">
-                      {b.available_copies}/{b.total_copies} free today
+                      {b.available_copies}/{b.total_copies} {t("free today")}
                     </td>
                     <td className="p-3">{b.condition}</td>
                     <td className="flex gap-1 p-3">
                       <button className="btn2" onClick={() => setForm(b)}>
-                        Edit
+                        {t("Edit")}
                       </button>
                       <button
                         className="btn2 text-red-600"
                         onClick={() =>
-                          confirm("Delete this book and its bookings?") &&
+                          confirm(t("Delete this book and its bookings?")) &&
                           act(
                             () => api(`/books/${b.id}`, { method: "DELETE" }),
                             "Book deleted",
                           )
                         }
                       >
-                        Delete
+                        {t("Delete")}
                       </button>
                     </td>
                   </tr>

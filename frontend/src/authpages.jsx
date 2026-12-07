@@ -3,6 +3,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "./auth";
 import { api, BRAND, etb } from "./api";
 import { Empty, ErrorBox, Skeleton } from "./ui";
+import { useLanguage } from "./language";
 
 const nextOf = () => {
   const n = new URLSearchParams(location.hash.split("?")[1] || "").get("next");
@@ -26,15 +27,16 @@ export function RequireLogin({ children }) {
 
 export function RequireAdmin({ children }) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   return (
     <RequireLogin>
       {user?.role === "admin" ? (
         children
       ) : (
         <div className="mx-auto max-w-md px-4 py-16 text-center">
-          <h1 className="text-2xl font-bold text-navy">Admins only</h1>
-          <p className="mt-2 text-slate-600">Your account does not have access to this page.</p>
-          <a href="#/" className="btn mt-5">Back to home</a>
+          <h1 className="text-2xl font-bold text-navy">{t("Admins only")}</h1>
+          <p className="mt-2 text-slate-600">{t("Your account does not have access to this page.")}</p>
+          <a href="#/" className="btn mt-5">{t("Back to home")}</a>
         </div>
       )}
     </RequireLogin>
@@ -51,6 +53,7 @@ function FormLabel({ t, children }) {
 }
 
 export function AuthPage({ mode, toast }) {
+  const { t } = useLanguage();
   const reg = mode === "register";
   const { user, login, register } = useAuth();
   const [f, setF] = useState({ name: "", email: "", phone: "", password: "" }),
@@ -77,25 +80,25 @@ export function AuthPage({ mode, toast }) {
   return (
     <div className="mx-auto max-w-md px-4 py-12 md:py-16">
       <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
-        <h1 className="text-3xl font-bold text-navy">{reg ? "Create your account" : "Welcome back"}</h1>
+        <h1 className="text-3xl font-bold text-navy">{t(reg ? "Create your account" : "Welcome back")}</h1>
         <p className="mt-1 text-slate-600">
-          {reg ? "Create an account to rent books and keep track of your bookings." : "Sign in to rent books and see your bookings."}
+          {t(reg ? "Create an account to rent books and keep track of your bookings." : "Sign in to rent books and see your bookings.")}
         </p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           {reg && (
-            <FormLabel t="Full name">
+            <FormLabel t={t("Full name")}>
               <input className="input" required autoComplete="name" value={f.name} onChange={set("name")} />
             </FormLabel>
           )}
-          <FormLabel t="Email">
+          <FormLabel t={t("Email")}>
             <input className="input" type="email" required autoComplete="email" value={f.email} onChange={set("email")} />
           </FormLabel>
           {reg && (
-            <FormLabel t="Phone (optional)">
+            <FormLabel t={t("Phone (optional)")}>
               <input className="input" autoComplete="tel" placeholder="0911223344" value={f.phone} onChange={set("phone")} />
             </FormLabel>
           )}
-          <FormLabel t="Password">
+          <FormLabel t={t("Password")}>
             <div className="relative">
               <input
                 className="input pr-11"
@@ -109,26 +112,26 @@ export function AuthPage({ mode, toast }) {
               <button
                 type="button"
                 onClick={() => setShow(!show)}
-                aria-label={show ? "Hide password" : "Show password"}
+                aria-label={t(show ? "Hide password" : "Show password")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-slate-500 hover:text-navy"
               >
                 {show ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            {reg && <span className="mt-1 block text-xs text-slate-600">At least 8 characters.</span>}
+            {reg && <span className="mt-1 block text-xs text-slate-600">{t("At least 8 characters.")}</span>}
           </FormLabel>
           {err && <ErrorBox msg={err} />}
           <button className="btn w-full py-3" disabled={busy}>
-            {busy ? "Please wait…" : reg ? "Create account" : "Sign in"}
+            {busy ? t("Please wait…") : t(reg ? "Create account" : "Sign in")}
           </button>
         </form>
         <p className="mt-5 text-center text-sm text-slate-600">
-          {reg ? "Already have an account? " : `New to ${BRAND}? `}
+          {reg ? t("Already have an account? ") : `${t("New to")} ${BRAND}? `}
           <a
             className="font-semibold text-navy hover:underline"
             href={(reg ? "#/login" : "#/register") + (location.hash.includes("?") ? "?" + location.hash.split("?")[1] : "")}
           >
-            {reg ? "Sign in" : "Create an account"}
+            {t(reg ? "Sign in" : "Create an account")}
           </a>
         </p>
       </div>
@@ -145,6 +148,7 @@ const STATUS = {
 };
 export function Account() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [rows, setRows] = useState(),
     [err, setErr] = useState("");
   useEffect(() => {
@@ -152,7 +156,7 @@ export function Account() {
   }, []);
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-bold text-navy">My bookings</h1>
+      <h1 className="text-3xl font-bold text-navy">{t("My bookings")}</h1>
       <p className="mt-1 text-slate-600">{user.name} · {user.email}</p>
       <div className="mt-6 space-y-3">
         {err ? (
@@ -160,8 +164,8 @@ export function Account() {
         ) : !rows ? (
           <Skeleton n={1} />
         ) : rows.length === 0 ? (
-          <Empty text="You have not reserved any books yet.">
-            <a href="#/books" className="btn mt-4">Browse books</a>
+          <Empty text={t("You have not reserved any books yet.")}>
+            <a href="#/books" className="btn mt-4">{t("Browse books")}</a>
           </Empty>
         ) : (
           rows.map((k) => (
@@ -171,7 +175,7 @@ export function Account() {
                 <p className="text-sm text-slate-600">{k.start_date} → {k.end_date} · {etb(k.total_price)}</p>
                 <p className="font-mono text-xs text-slate-600">{k.booking_reference}</p>
               </div>
-              <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${STATUS[k.status]}`}>{k.status}</span>
+              <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${STATUS[k.status]}`}>{t(k.status)}</span>
             </div>
           ))
         )}

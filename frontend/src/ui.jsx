@@ -1,7 +1,8 @@
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { BookOpen, Menu, X, MessageCircle, ChevronDown } from "lucide-react";
+import { BookOpen, Menu, X, Send, ChevronDown } from "lucide-react";
 import { useAuth } from "./auth";
 import { assetUrl, BRAND } from "./api";
+import { useLanguage } from "./language";
 export const HUES = [215, 42, 225, 38, 205, 48];
 export const Cover = ({ book, className = "" }) =>
   book.cover_image ? (
@@ -21,6 +22,7 @@ export const Cover = ({ book, className = "" }) =>
     </div>
   );
 export const Badge = ({ book }) => {
+  const { t: translate } = useLanguage();
   const a = book.available_copies,
     t = book.total_copies;
   const [txt, c] =
@@ -33,11 +35,12 @@ export const Badge = ({ book }) => {
           : ["Available", "bg-emerald-50 text-emerald-700"];
   return (
     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${c}`}>
-      {txt} · {Math.max(a, 0)}/{t}
+      {translate(txt)} · {Math.max(a, 0)}/{t}
     </span>
   );
 };
 export const Condition = ({ c }) => {
+  const { t } = useLanguage();
   const n = { New: 4, Good: 3, Fair: 2, Worn: 1 }[c] || 3;
   return (
     <span className="inline-flex items-center gap-1 text-xs text-slate-600">
@@ -47,7 +50,7 @@ export const Condition = ({ c }) => {
           className={`h-1.5 w-4 rounded ${i <= n ? "bg-navy" : "bg-slate-200"}`}
         />
       ))}
-      {c}
+      {t(c)}
     </span>
   );
 };
@@ -69,6 +72,7 @@ export const ErrorBox = ({ msg }) => (
   <div className="rounded-lg border border-red-100 bg-red-50 p-4 text-sm text-red-700">{msg}</div>
 );
 export function Toasts({ items }) {
+  const { t: translate } = useLanguage();
   return (
     <div className="fixed bottom-4 right-4 z-50 space-y-2" role="status" aria-live="polite">
       {items.map((t) => (
@@ -76,7 +80,7 @@ export function Toasts({ items }) {
           key={t.id}
           className={`animate-toast rounded-xl px-4 py-3 text-sm font-medium text-white shadow-pop ${t.err ? "bg-red-600" : "bg-navy"}`}
         >
-          {t.msg}
+          {translate(t.msg)}
         </div>
       ))}
     </div>
@@ -93,6 +97,7 @@ const LINKS = [
 
 export function Navbar({ path }) {
   const { user, logout } = useAuth();
+  const { language, setLanguage, t: translate } = useLanguage();
   const [open, setOpen] = useState(false),
     [menu, setMenu] = useState(false),
     [scrolled, setScrolled] = useState(false),
@@ -132,6 +137,20 @@ export function Navbar({ path }) {
   const link = (h) =>
     `relative z-10 rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200 ${active === h ? "text-navy" : "text-slate-700 hover:text-navy"}`;
   const initial = (user?.name || "?").trim()[0].toUpperCase();
+  const languageSelect = (
+    <label className="flex items-center gap-2 text-sm text-slate-600">
+      <span className="sr-only">{translate("Language")}</span>
+      <select
+        aria-label={translate("Language")}
+        className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700"
+        value={language}
+        onChange={(e) => setLanguage(e.target.value)}
+      >
+        <option value="en">English</option>
+        <option value="am">አማርኛ</option>
+      </select>
+    </label>
+  );
 
   return (
     <header
@@ -153,12 +172,13 @@ export function Navbar({ path }) {
           />
           {LINKS.map(([h, t]) => (
             <a key={h} href={h} data-active={active === h} className={link(h)} aria-current={active === h ? "page" : undefined}>
-              {t}
+              {translate(t)}
             </a>
           ))}
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
+          {languageSelect}
           {user ? (
             <div ref={box} className="relative">
               <button
@@ -174,9 +194,9 @@ export function Navbar({ path }) {
                 className={`absolute right-0 top-full mt-2 w-56 origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 shadow-pop transition duration-200 ${menu ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}
               >
                 <p className="truncate px-3 py-2 text-xs text-slate-600">{user.email}</p>
-                <a href="#/account" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">My bookings</a>
+                <a href="#/account" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">{translate("My bookings")}</a>
                 {user.role === "admin" && (
-                  <a href="#/admin" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Admin dashboard</a>
+                  <a href="#/admin" className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">{translate("Admin dashboard")}</a>
                 )}
                 <button
                   onClick={() => {
@@ -186,14 +206,14 @@ export function Navbar({ path }) {
                   }}
                   className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
                 >
-                  Sign out
+                  {translate("Sign out")}
                 </button>
               </div>
             </div>
           ) : (
             <>
-              <a href="#/login" className="rounded-full px-4 py-2 text-sm font-medium text-slate-700 transition hover:text-navy">Sign in</a>
-              <a href="#/register" className="btn rounded-full">Create account</a>
+              <a href="#/login" className="rounded-full px-4 py-2 text-sm font-medium text-slate-700 transition hover:text-navy">{translate("Sign in")}</a>
+              <a href="#/register" className="btn rounded-full">{translate("Create account")}</a>
             </>
           )}
         </div>
@@ -214,15 +234,16 @@ export function Navbar({ path }) {
       >
         <nav className="overflow-hidden" aria-label="Mobile">
           <div className="flex flex-col gap-1 border-t border-slate-200 px-4 py-3">
+            <div className="mb-2">{languageSelect}</div>
             {LINKS.map(([h, t]) => (
               <a key={h} href={h} className={`rounded-lg px-3 py-3 text-base font-medium ${active === h ? "bg-navy/10 text-navy" : "text-slate-700"}`}>
-                {t}
+                {translate(t)}
               </a>
             ))}
             {user ? (
               <>
-                <a href="#/account" className="rounded-lg px-3 py-3 text-base font-medium text-slate-700">My bookings</a>
-                {user.role === "admin" && <a href="#/admin" className="rounded-lg px-3 py-3 text-base font-medium text-slate-700">Admin dashboard</a>}
+                <a href="#/account" className="rounded-lg px-3 py-3 text-base font-medium text-slate-700">{translate("My bookings")}</a>
+                {user.role === "admin" && <a href="#/admin" className="rounded-lg px-3 py-3 text-base font-medium text-slate-700">{translate("Admin dashboard")}</a>}
                 <button
                   onClick={() => {
                     logout();
@@ -230,13 +251,13 @@ export function Navbar({ path }) {
                   }}
                   className="rounded-lg px-3 py-3 text-left text-base font-medium text-red-600"
                 >
-                  Sign out
+                  {translate("Sign out")}
                 </button>
               </>
             ) : (
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <a href="#/login" className="btn2 py-3 text-sm">Sign in</a>
-                <a href="#/register" className="btn py-3">Create account</a>
+                <a href="#/login" className="btn2 py-3 text-sm">{translate("Sign in")}</a>
+                <a href="#/register" className="btn py-3">{translate("Create account")}</a>
               </div>
             )}
           </div>
@@ -246,14 +267,19 @@ export function Navbar({ path }) {
   );
 }
 
-export const WhatsApp = () => (
-  <a
-    href={`https://wa.me/${import.meta.env.VITE_WHATSAPP || ""}`}
-    target="_blank"
-    rel="noreferrer"
-    className="fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-pop transition hover:bg-emerald-700"
-  >
-    <MessageCircle size={16} />
-    WhatsApp
-  </a>
-);
+export const Telegram = () => {
+  const username = import.meta.env.VITE_TELEGRAM?.trim().replace(/^@/, "");
+  if (!username) return null;
+
+  return (
+    <a
+      href={`https://t.me/${username}`}
+      target="_blank"
+      rel="noreferrer"
+      className="fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-full bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white shadow-pop transition hover:bg-sky-700"
+    >
+      <Send size={16} />
+      Telegram
+    </a>
+  );
+};

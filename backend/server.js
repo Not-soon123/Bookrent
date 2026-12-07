@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express"),
   cors = require("cors"),
   { Pool, types } = require("pg");
+const { createClient } = require("@supabase/supabase-js");
 const bcrypt = require("bcryptjs"),
   jwt = require("jsonwebtoken");
 if (!process.env.JWT_SECRET) {
@@ -11,10 +12,30 @@ if (!process.env.JWT_SECRET) {
 types.setTypeParser(1082, (v) => v);
 types.setTypeParser(1700, parseFloat); // DATE stays 'YYYY-MM-DD' (no timezone shifts)
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const supabaseUrl = process.env.SUPABASE_URL,
+  supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (Boolean(supabaseUrl) !== Boolean(supabaseKey)) {
+  console.error("Set both SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to enable Supabase Storage");
+  process.exit(1);
+}
+const supabase =
+  supabaseUrl && supabaseKey
+    ? createClient(supabaseUrl, supabaseKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      })
+    : null;
+const coverBucket = process.env.SUPABASE_STORAGE_BUCKET || "book-covers";
 const app = express();
 app.use(
   cors({ origin: process.env.CLIENT_ORIGIN || true }),
   express.json({ limit: "4mb" }),
+);
+app.get(
+  "/api/health",
+  wrap(async (q, s) => {
+    await pool.query("SELECT 1");
+    s.json({ ok: true });
+  }),
 );
 const today = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Addis_Ababa" });
@@ -213,23 +234,32 @@ app.put(
   requireAdmin,
   wrap(async (q, s) => {
     const o = bookBody(q.body);
+    const previous = await pool.query(
+      "SELECT cover_image FROM books WHERE id=$1",
+      [q.params.id],
+    );
+    if (!previous.rows[0]) throw new HttpError(404, "Book not found");
     const r = await pool.query(
       `UPDATE books SET ${cols.map((c, i) => `${c}=$${i + 1}`)} WHERE id=$${cols.length + 1} RETURNING *`,
       [...cols.map((c) => o[c]), q.params.id],
     );
-    r.rows[0]
-      ? s.json(r.rows[0])
-      : s.status(404).json({ error: "Book not found" });
+    if (previous.rows[0].cover_image !== r.rows[0].cover_image)
+      await removeCover(previous.rows[0].cover_image);
+    s.json(r.rows[0]);
   }),
 );
 app.delete(
   "/api/books/:id",
   requireAdmin,
   wrap(async (q, s) => {
+    const previous = await pool.query(
+      "SELECT cover_image FROM books WHERE id=$1",
+      [q.params.id],
+    );
     const r = await pool.query("DELETE FROM books WHERE id=$1", [q.params.id]);
-    r.rowCount
-      ? s.status(204).end()
-      : s.status(404).json({ error: "Book not found" });
+    if (!r.rowCount) throw new HttpError(404, "Book not found");
+    if (previous.rows[0]) await removeCover(previous.rows[0].cover_image);
+    s.status(204).end();
   }),
 );
 
@@ -332,8 +362,34 @@ const multer = require("multer"),
 const UP = path.join(__dirname, "uploads");
 fs.mkdirSync(UP, { recursive: true });
 app.use("/uploads", express.static(UP));
+const removeCover = async (url) => {
+  if (!url) return;
+  try {
+    if (url.startsWith("/uploads/")) {
+      const filename = url.slice("/uploads/".length);
+      if (filename && path.basename(filename) === filename)
+        await fs.promises.unlink(path.join(UP, filename)).catch((e) => {
+          if (e.code !== "ENOENT") throw e;
+        });
+      return;
+    }
+    if (!supabase) return;
+    const parsed = new URL(url);
+    const base = new URL(supabaseUrl);
+    const prefix = `/storage/v1/object/public/${coverBucket}/`;
+    if (parsed.origin !== base.origin || !parsed.pathname.startsWith(prefix))
+      return;
+    const objectPath = decodeURIComponent(parsed.pathname.slice(prefix.length));
+    const { error } = await supabase.storage.from(coverBucket).remove([objectPath]);
+    if (error) throw error;
+  } catch (e) {
+    console.warn("Could not remove previous cover image:", e.message);
+  }
+};
 const upload = multer({
-  storage: multer.diskStorage({
+  storage: supabase
+    ? multer.memoryStorage()
+    : multer.diskStorage({
     destination: UP,
     filename: (q, f, cb) =>
       cb(
@@ -343,17 +399,38 @@ const upload = multer({
           Math.random().toString(36).slice(2, 7) +
           path.extname(f.originalname).toLowerCase(),
       ),
-  }),
+      }),
   limits: { fileSize: 3 * 1024 * 1024 },
   fileFilter: (q, f, cb) =>
     /^image\/(jpeg|png|webp)$/.test(f.mimetype)
       ? cb(null, true)
       : cb(new HttpError(400, "Use a JPG, PNG or WebP image")),
 });
-app.post("/api/admin/upload", upload.single("cover"), (q, s) =>
-  q.file
-    ? s.status(201).json({ url: "/uploads/" + q.file.filename })
-    : s.status(400).json({ error: "No image received" }),
+app.post(
+  "/api/admin/upload",
+  upload.single("cover"),
+  wrap(async (q, s) => {
+    if (!q.file) throw new HttpError(400, "No image received");
+    if (!supabase) {
+      s.status(201).json({ url: "/uploads/" + q.file.filename });
+      return;
+    }
+    const filename =
+      Date.now() +
+      "-" +
+      Math.random().toString(36).slice(2, 9) +
+      path.extname(q.file.originalname).toLowerCase();
+    const { error } = await supabase.storage
+      .from(coverBucket)
+      .upload(filename, q.file.buffer, {
+        contentType: q.file.mimetype,
+        cacheControl: "3600",
+        upsert: false,
+      });
+    if (error) throw new HttpError(502, "Cover upload failed");
+    const { data } = supabase.storage.from(coverBucket).getPublicUrl(filename);
+    s.status(201).json({ url: data.publicUrl });
+  }),
 );
 // ---- Admin (protected by requireAdmin above) ----
 app.get(

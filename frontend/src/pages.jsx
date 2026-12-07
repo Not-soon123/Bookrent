@@ -3,6 +3,7 @@ import { Search, LayoutGrid, List, Check, ArrowRight } from "lucide-react";
 import { api, BRAND, etb, todayStr, addDays, daysBetween } from "./api";
 import { Cover, Badge, Condition, Skeleton, Empty, ErrorBox, HUES } from "./ui";
 import { useAuth } from "./auth";
+import { useLanguage } from "./language";
 
 function useFetch(path) {
   const [s, set] = useState({ loading: true });
@@ -19,8 +20,10 @@ function useFetch(path) {
   return s;
 }
 
-export const BookCard = ({ b, list, className = "" }) => (
-  <a
+export const BookCard = ({ b, list, className = "" }) => {
+  const { t } = useLanguage();
+  return (
+    <a
     href={`#/books/${b.id}`}
     className={`group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-pop ${list ? "flex" : ""} ${className}`}
   >
@@ -40,13 +43,14 @@ export const BookCard = ({ b, list, className = "" }) => (
       <div className="flex items-center justify-between pt-1">
         <b className="text-lg text-navy">
           {etb(b.daily_price)}
-          <span className="text-sm font-normal text-slate-600"> /day</span>
+          <span className="text-sm font-normal text-slate-600"> /{t("day")}</span>
         </b>
-        <span className="text-sm font-semibold text-navy group-hover:underline">View details</span>
+        <span className="text-sm font-semibold text-navy group-hover:underline">{t("View details")}</span>
       </div>
     </div>
-  </a>
-);
+    </a>
+  );
+};
 
 const Shelf = ({ books }) => (
   <div
@@ -76,6 +80,7 @@ const Shelf = ({ books }) => (
 );
 
 export function Home() {
+  const { t } = useLanguage();
   const { data, loading, error } = useFetch("/books");
   const [q, setQ] = useState("");
   return (
@@ -92,10 +97,10 @@ export function Home() {
         <div className="relative z-10 mx-auto grid max-w-6xl items-end gap-10 px-4 pt-12 md:grid-cols-[1.15fr_1fr] md:pt-16">
           <div className="pb-12 md:pb-16">
             <h1 className="text-4xl font-bold text-navy md:text-5xl">
-              Your next favorite read is ready to rent.
+              {t("Your next favorite read is ready to rent.")}
             </h1>
             <p className="mt-4 max-w-lg text-lg text-slate-600">
-              I rent books from my collection, including Amharic and English fiction, psychology, and more. Choose your dates, reserve a book, and arrange pickup.
+              {t("I rent books from my collection, including Amharic and English fiction, psychology, and more. Choose your dates, reserve a book, and arrange pickup.")}
             </p>
             <form
               onSubmit={(e) => {
@@ -107,11 +112,11 @@ export function Home() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search by title, author, category, or language"
-                aria-label="Search books"
+                placeholder={t("Search by title, author, category, or language")}
+                aria-label={t("Search books")}
                 className="input"
               />
-              <button className="btn whitespace-nowrap px-6">Search</button>
+              <button className="btn whitespace-nowrap px-6">{t("Search")}</button>
             </form>
           </div>
           {data && <Shelf books={data} />}
@@ -119,15 +124,15 @@ export function Home() {
       </section>
       <section className="mx-auto max-w-6xl px-4 py-14">
         <div className="mb-6 flex items-end justify-between">
-          <h2 className="text-3xl font-bold text-navy">Available books</h2>
-          <a href="#/books" className="text-sm font-semibold text-navy hover:underline">View all</a>
+          <h2 className="text-3xl font-bold text-navy">{t("Available books")}</h2>
+          <a href="#/books" className="text-sm font-semibold text-navy hover:underline">{t("View all")}</a>
         </div>
         {loading ? (
           <Skeleton n={3} />
         ) : error ? (
           <ErrorBox msg={error} />
         ) : data.length === 0 ? (
-          <Empty text="No books yet." />
+          <Empty text={t("No books yet.")} />
         ) : (
           <div
             className="shelf-scroll flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain pb-3 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3"
@@ -150,16 +155,18 @@ export function Home() {
   );
 }
 
-export const How = () => (
-  <section id="how" className="bg-white py-14">
+export const How = () => {
+  const { t } = useLanguage();
+  return (
+    <section id="how" className="bg-white py-14">
     <div className="mx-auto max-w-6xl px-4">
-      <h2 className="mb-8 text-2xl font-bold text-navy">How It Works</h2>
+      <h2 className="mb-8 text-2xl font-bold text-navy">{t("How It Works")}</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          "Browse available books",
-          "Select your rental dates",
-          "Reserve the books you want",
-          "Arrange pickup and enjoy reading",
+          t("Browse available books"),
+          t("Select your rental dates"),
+          t("Reserve the books you want"),
+          t("Arrange pickup and enjoy reading"),
         ].map((t, i) => (
           <div key={t} className="rounded-xl border border-gold/20 bg-white/90 p-5 shadow-card">
             <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-gold text-sm font-bold text-navy">
@@ -171,23 +178,27 @@ export const How = () => (
       </div>
     </div>
   </section>
-);
-export const Contact = () => (
-  <footer className="bg-navy py-10 text-sm text-white/80">
+  );
+};
+export const Contact = () => {
+  const { t } = useLanguage();
+  return (
+    <footer className="bg-navy py-10 text-sm text-white/80">
     <div className="mx-auto max-w-6xl px-4">
-      <h3 className="mb-2 font-semibold text-white">Contact</h3>
+      <h3 className="mb-2 font-semibold text-white">{t("Contact")}</h3>
       <p>
-        Message me on WhatsApp to ask about a book, arrange pickup, or get help
-        with a rental.
+        {t("Message me on Telegram to ask about a book, arrange pickup, or get help with a rental.")}
       </p>
       <p className="mt-6 text-xs opacity-60">
-        © {BRAND} · Book rentals, not sales.
+        © {BRAND} · {t("Book rentals, not sales.")}
       </p>
     </div>
   </footer>
-);
+  );
+};
 
 export function Catalog() {
+  const { t } = useLanguage();
   const { data, loading, error } = useFetch("/books");
   const init = new URLSearchParams(location.hash.split("?")[1] || "");
   const [q, setQ] = useState(init.get("q") || ""),
@@ -222,11 +233,11 @@ export function Catalog() {
   }, [data, q, subj, avail, sort]);
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="mb-6 text-3xl font-bold text-navy">Browse Books</h1>
+      <h1 className="mb-6 text-3xl font-bold text-navy">{t("Browse Books")}</h1>
       <div className="mb-6 flex flex-wrap gap-3">
         <input
           className="input max-w-xs"
-          placeholder="Search title, author, category, or language…"
+          placeholder={t("Search title, author, category, or language…")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -235,7 +246,7 @@ export function Catalog() {
           value={subj}
           onChange={(e) => setSubj(e.target.value)}
         >
-          <option value="">All categories</option>
+          <option value="">{t("All categories")}</option>
           {subjects.map((s) => (
             <option key={s}>{s}</option>
           ))}
@@ -245,9 +256,9 @@ export function Catalog() {
           value={sort}
           onChange={(e) => setSort(e.target.value)}
         >
-          <option value="new">Newest</option>
-          <option value="lo">Price: low to high</option>
-          <option value="hi">Price: high to low</option>
+          <option value="new">{t("Newest")}</option>
+          <option value="lo">{t("Price: low to high")}</option>
+          <option value="hi">{t("Price: high to low")}</option>
         </select>
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -255,7 +266,7 @@ export function Catalog() {
             checked={avail}
             onChange={(e) => setAvail(e.target.checked)}
           />
-          Available only
+          {t("Available only")}
         </label>
         <div className="ml-auto flex gap-1">
           <button className="btn2" onClick={() => setList(false)}>
@@ -271,7 +282,7 @@ export function Catalog() {
       ) : error ? (
         <ErrorBox msg={error} />
       ) : rows.length === 0 ? (
-        <Empty text="No books match your search." />
+        <Empty text={t("No books match your search.")} />
       ) : (
         <div
           className={
@@ -299,6 +310,7 @@ export function Catalog() {
 }
 
 export function Detail({ id, toast, onBooked }) {
+  const { t } = useLanguage();
   const [start, setStart] = useState(todayStr()),
     [end, setEnd] = useState(addDays(todayStr(), 5));
   const valid = start >= todayStr() && end > start;
@@ -332,11 +344,11 @@ export function Detail({ id, toast, onBooked }) {
     can = valid && b.available_copies > 0;
   const err =
     start < todayStr()
-      ? "Start date is in the past"
+      ? t("Start date is in the past")
       : end <= start
-        ? "Return date must be after start date"
+        ? t("Return date must be after start date")
         : !can
-          ? "Unavailable for selected dates"
+          ? t("Unavailable for selected dates")
           : "";
   const submit = async (e) => {
     e.preventDefault();
@@ -385,10 +397,10 @@ export function Detail({ id, toast, onBooked }) {
           onSubmit={submit}
           className="mt-6 space-y-3 rounded-xl bg-white p-5 border shadow-card"
         >
-          <p className="font-semibold">{etb(b.daily_price)} per day</p>
+          <p className="font-semibold">{etb(b.daily_price)} {t("per day")}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="text-xs">
-              Start
+              {t("Start")}
               <input
                 type="date"
                 className="input"
@@ -398,7 +410,7 @@ export function Detail({ id, toast, onBooked }) {
               />
             </label>
             <label className="text-xs">
-              Return
+              {t("Return")}
               <input
                 type="date"
                 className="input"
@@ -408,7 +420,7 @@ export function Detail({ id, toast, onBooked }) {
               />
             </label>
             <label className="text-xs">
-              Days
+              {t("Days")}
               <input
                 type="number"
                 min="1"
@@ -422,22 +434,22 @@ export function Detail({ id, toast, onBooked }) {
           </div>
           <div className="flex items-center justify-between rounded bg-slate-100 px-4 py-3">
             <span className="text-sm">
-              {n} day{n === 1 ? "" : "s"} × {etb(b.daily_price)}
+              {n} {t(n === 1 ? "day" : "days")} × {etb(b.daily_price)}
             </span>
             <b className="text-lg text-navy">{etb(n * b.daily_price)}</b>
           </div>
           {err && <p className="text-sm text-red-600">{err}</p>}
           {!user && (
             <p className="rounded-lg bg-sky-soft px-4 py-3 text-sm text-navy">
-              You need an account to reserve a book.{" "}
-              <a className="font-semibold underline" href={"#/login?next=" + encodeURIComponent(location.hash)}>Sign in</a>{" "}or{" "}
-              <a className="font-semibold underline" href={"#/register?next=" + encodeURIComponent(location.hash)}>create one</a>.
+              {t("You need an account to reserve a book.")}{" "}
+              <a className="font-semibold underline" href={"#/login?next=" + encodeURIComponent(location.hash)}>{t("Sign in")}</a>{" "}{t("or")}{" "}
+              <a className="font-semibold underline" href={"#/register?next=" + encodeURIComponent(location.hash)}>{t("create one")}</a>.
             </p>
           )}
           <input
             className="input"
             required
-            placeholder="Full name"
+            placeholder={t("Full name")}
             value={f.name}
             onChange={(e) => setF({ ...f, name: e.target.value })}
           />
@@ -445,24 +457,23 @@ export function Detail({ id, toast, onBooked }) {
             <input
               className="input"
               required
-              placeholder="Phone (e.g. 0911223344)"
+              placeholder={t("Phone (e.g. 0911223344)")}
               value={f.phone}
               onChange={(e) => setF({ ...f, phone: e.target.value })}
             />
             <input
               className="input"
               type="email"
-              placeholder="Email (optional)"
+              placeholder={t("Email (optional)")}
               value={f.email}
               onChange={(e) => setF({ ...f, email: e.target.value })}
             />
           </div>
           <button className="btn w-full" disabled={!can || busy}>
-            {busy ? "Reserving…" : user ? "Reserve this book" : "Sign in to reserve"}
+            {busy ? t("Reserving…") : user ? t("Reserve this book") : t("Sign in to reserve")}
           </button>
           <p className="text-xs text-slate-600">
-            Your reservation stays pending until the owner approves it. No
-            payment online.
+            {t("Your reservation stays pending until the owner approves it. No payment online.")}
           </p>
         </form>
       </div>
@@ -470,26 +481,27 @@ export function Detail({ id, toast, onBooked }) {
   );
 }
 
-export const Success = ({ k, book }) =>
-  !k ? (
-    <Empty text="No booking to show." />
+export const Success = ({ k, book }) => {
+  const { t } = useLanguage();
+  return !k ? (
+    <Empty text={t("No booking to show.")} />
   ) : (
     <div className="mx-auto max-w-lg px-4 py-14 text-center">
       <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded bg-emerald-100 text-emerald-600">
         <Check />
       </span>
-      <h1 className="text-2xl font-bold text-navy">Reservation received</h1>
+      <h1 className="text-2xl font-bold text-navy">{t("Reservation received")}</h1>
       <p className="mt-1 text-slate-600">
-        Status: <b className="text-orange-500">Pending approval</b>
+        {t("Status:")} <b className="text-orange-500">{t("Pending approval")}</b>
       </p>
       <div className="my-6 rounded-xl bg-white p-5 text-left text-sm border shadow-card">
         <p className="text-center text-2xl font-mono font-bold  text-navy">
           {k.booking_reference}
         </p>
         {[
-          ["Book", book?.title || k.title],
-          ["Dates", `${k.start_date} → ${k.end_date}`],
-          ["Total", etb(k.total_price)],
+          [t("Book"), book?.title || k.title],
+          [t("Dates"), `${k.start_date} → ${k.end_date}`],
+          [t("Total"), etb(k.total_price)],
         ].map(([a, b]) => (
           <p key={a} className="mt-2 flex justify-between">
             <span className="text-slate-600">{a}</span>
@@ -498,16 +510,24 @@ export const Success = ({ k, book }) =>
         ))}
       </div>
       <p className="mb-4 text-sm text-slate-600">
-        Save your reference and phone number to look up this booking later.
+        {t("Save your reference and phone number to look up this booking later.")}
       </p>
-      <a className="btn" href="#/lookup">
-        Look up a booking
+      <a
+        className="btn"
+        href={`#/lookup?ref=${encodeURIComponent(k.booking_reference)}`}
+      >
+        {t("Look up a booking")}
       </a>
     </div>
   );
+};
 
 export function Lookup() {
-  const [ref, setRef] = useState(""),
+  const { t } = useLanguage();
+  const search = new URLSearchParams(location.hash.split("?")[1] || "");
+  const [ref, setRef] = useState(
+      () => search.get("ref") || localStorage.getItem("lastBookingReference") || "",
+    ),
     [phone, setPhone] = useState(""),
     [r, setR] = useState(),
     [err, setErr] = useState("");
@@ -527,23 +547,28 @@ export function Lookup() {
   };
   return (
     <div className="mx-auto max-w-md px-4 py-14">
-      <h1 className="mb-4 text-2xl font-bold text-navy">Find your booking</h1>
+      <h1 className="mb-4 text-2xl font-bold text-navy">{t("Find your booking")}</h1>
+      <p className="mb-4 text-sm text-slate-600">
+        {t(ref
+          ? "Your latest booking reference is filled in. Enter the phone number used for that booking."
+          : "After you make a reservation, its reference will be filled in here. Enter the phone number used for that booking.")}
+      </p>
       <form onSubmit={go} className="space-y-3">
         <input
           className="input"
           required
-          placeholder="Booking reference"
+          placeholder={t("Booking reference")}
           value={ref}
           onChange={(e) => setRef(e.target.value)}
         />
         <input
           className="input"
           required
-          placeholder="Phone number"
+          placeholder={t("Phone number")}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
-        <button className="btn w-full">Look up</button>
+        <button className="btn w-full">{t("Look up")}</button>
       </form>
       {err && (
         <div className="mt-4">
@@ -557,7 +582,7 @@ export function Lookup() {
             {r.start_date} → {r.end_date} · {etb(r.total_price)}
           </p>
           <p className="mt-1 capitalize">
-            Status: <b>{r.status}</b>
+            {t("Status:")} <b>{t(r.status)}</b>
           </p>
         </div>
       )}

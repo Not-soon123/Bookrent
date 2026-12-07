@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { Navbar, Toasts, WhatsApp } from "./ui";
+import { Navbar, Toasts, Telegram } from "./ui";
 import { Home, Catalog, Detail, Success, Lookup, How, Contact } from "./pages";
 import { AuthProvider } from "./auth";
 import { AuthPage, Account, RequireLogin, RequireAdmin } from "./authpages";
 import Admin from "./Admin";
+import { LanguageProvider } from "./language";
 export default function App() {
   const [hash, setHash] = useState(location.hash || "#/"),
     [toasts, setToasts] = useState([]),
@@ -31,6 +32,7 @@ export default function App() {
         id={m[1]}
         toast={toast}
         onBooked={(k, b) => {
+          localStorage.setItem("lastBookingReference", k.booking_reference);
           setDone({ k, b });
           toast("Reservation created");
           location.hash = "#/success";
@@ -57,13 +59,15 @@ export default function App() {
       </RequireAdmin>
     );
   return (
-    <AuthProvider>
-      <Navbar path={path} />
-      <main key={path} className="min-h-[70vh] animate-page">
-        {page}
-      </main>
-      <WhatsApp />
-      <Toasts items={toasts} />
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <Navbar path={path} />
+        <main key={path} className="min-h-[70vh] animate-page">
+          {page}
+        </main>
+        <Telegram />
+        <Toasts items={toasts} />
+      </AuthProvider>
+    </LanguageProvider>
   );
 }
